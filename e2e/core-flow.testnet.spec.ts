@@ -103,8 +103,13 @@ test('three wallets run a full round and the recipient is paid', async ({ browse
     await expect(p.getByTestId('invite-title')).toBeVisible({ timeout: TX_TIMEOUT });
     await prepareWallet(p);
     await p.getByTestId('join').click();
-    await expectTxSuccess(p, 'Join circle');
-    await p.waitForURL(new RegExp(`${circlePath}$`), { timeout: TX_TIMEOUT });
+    // A successful join navigates straight to the dashboard, so the success
+    // message may never be observable; wait for the dashboard or an error.
+    const joinError = p.getByTestId('tx-error');
+    await expect(p.getByTestId('members').or(joinError)).toBeVisible({ timeout: TX_TIMEOUT });
+    if (await joinError.isVisible()) throw new Error(`Join failed: ${await joinError.innerText()}`);
+    await expect(p).toHaveURL(new RegExp(`${circlePath}$`));
+    await expect(p.getByTestId('members')).toContainText('You');
     others.push(p);
   }
   const [b, c] = others as [Page, Page];
